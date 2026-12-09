@@ -339,7 +339,7 @@ prepare_portal() {
 		ap_scan=2
 
 		network={
-			ssid="THINGINO-${last_two}"
+			ssid="Walter-Monitor-${last_two}"
 			mode=2
 			frequency=2412
 			key_mgmt=@WLAN_PORTAL_KEY_MGMT@
