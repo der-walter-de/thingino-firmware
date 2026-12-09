@@ -1,0 +1,51 @@
+# Walter Monitor: baut die Firmware nur für die Sonoff CAM-B1P aus dem Zweig "walter".
+# Ergebnis: Artefakt mit thingino-<board>.bin (16 MB, "full", passt als autoupdate-full.bin in den SD-Installer).
+name: walter-b1p
+on:
+  workflow_dispatch:
+  push:
+    branches: [walter]
+    paths-ignore: ['**.md']
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    env:
+      BOARD: sonoff_b1p_t23n_sc2336_atbm6012bx
+    defaults:
+      run:
+        shell: bash
+    container:
+      image: ghcr.io/themactep/thingino-builder-image:latest
+      options: --user root --volume /var/run/docker.sock:/var/run/docker.sock
+    steps:
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: GNU install (wie upstream)
+        run: update-alternatives --install /usr/bin/install install /usr/bin/gnuinstall 100 || true
+      - name: Docker CLI (für den Download-Cache)
+        run: command -v docker >/dev/null || (apt-get update && apt-get install -y --no-install-recommends docker-cli)
+      - uses: actions/checkout@v5
+        with:
+          submodules: 'true'
+          fetch-depth: "1"
+      - name: Download-Cache von upstream
+        run: |
+          mkdir -p ~/dl ~/.buildroot-ccache
+          docker pull ghcr.io/themactep/thingino-dl:latest
+          cid=$(docker create ghcr.io/themactep/thingino-dl:latest)
+          docker cp "$cid:/dl" ~/ && docker rm "$cid"
+      - name: Bauen
+        run: make fast WORKFLOW=1
+      - name: Abbild suchen und Prüfsumme
+        run: |
+          fw=$(find output -path "*${BOARD}*/images/thingino-${BOARD}.bin" ! -name "*update.bin" | head -n 1)
+          [ -n "$fw" ] || { find output -name "*.bin" | head -20; exit 1; }
+          ls -l "$fw"
+          mkdir -p ergebnis && cp "$fw" ergebnis/ && (cd ergebnis && sha256sum *.bin | tee SHA256SUMS)
+          echo "Commit: $(git rev-parse HEAD)" | tee -a ergebnis/SHA256SUMS
+      - uses: actions/upload-artifact@v7.0.0
+        with:
+          name: firmware-${{ env.BOARD }}-${{ github.sha }}
+          path: ergebnis/
+          retention-days: 90
