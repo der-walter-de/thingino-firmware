@@ -1,10 +1,10 @@
-# Walter Monitor: baut die Firmware nur für die Sonoff CAM-B1P aus dem Zweig "walter".
+# Walter Monitor: baut die Firmware nur für die Sonoff CAM-B1P aus dem Zweig "master" (Walter-Stand).
 # Ergebnis: Artefakt mit thingino-<board>.bin (16 MB, "full", passt als autoupdate-full.bin in den SD-Installer).
 name: walter-b1p
 on:
   workflow_dispatch:
   push:
-    branches: [walter]
+    branches: [master]
     paths-ignore: ['**.md']
 
 jobs:
