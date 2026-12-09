@@ -193,7 +193,7 @@ fallback_to_preset() {
 }
 
 portal_timeout() {
-	sleep 600
+	sleep 1800
 	# Portal was already configured or already fell back; do nothing.
 	[ -f "$PORTAL_MODE_FLAG" ] || return 0
 	play /usr/share/sounds/configurationportalisdown.@SOUND_EXT@
