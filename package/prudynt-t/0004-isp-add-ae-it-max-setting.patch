@@ -24,17 +24,24 @@ index 2e60aab..699f7de 100644
    int wb_rgain;
    int wb_bgain;
 diff --git a/src/config/JsonAPI.cpp b/src/config/JsonAPI.cpp
-index e2ad46f..bae6890 100644
+index e2ad46f..8b2334d 100644
 --- a/src/config/JsonAPI.cpp
 +++ b/src/config/JsonAPI.cpp
-@@ -379,6 +379,11 @@ void handle_image(JsonValue *obj, std::string &out, bool &sep) {
+@@ -379,6 +379,18 @@ void handle_image(JsonValue *obj, std::string &out, bool &sep) {
            [] { hal::isp::set_max_again(cfg->image.max_again); });
    add_int("max_dgain", "image.max_dgain",
            [] { hal::isp::set_max_dgain(cfg->image.max_dgain); });
 +  add_int("ae_it_max", "image.ae_it_max", [] {
++    // 0 only reads the current limit back; both outcomes go to the log.
++    int set_ret = 0;
 +    if (cfg->image.ae_it_max > 0)
-+      hal::isp::set_ae_it_max(
++      set_ret = hal::isp::set_ae_it_max(
 +          static_cast<unsigned int>(cfg->image.ae_it_max));
++    unsigned int it_max = 0;
++    int get_ret = hal::isp::get_ae_it_max(it_max);
++    LOG_WARN("ae_it_max: requested " << cfg->image.ae_it_max << ", set returned "
++                                     << set_ret << ", get returned " << get_ret
++                                     << " with " << it_max);
 +  });
  
    // WB bundle
