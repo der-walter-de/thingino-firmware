@@ -25,6 +25,7 @@ The goal: a non-technical customer sets up the camera with a phone in a few minu
 | Back to the setup Wi-Fi if the camera cannot join a new network within 3 minutes (wrong password); meant for upstream | done, untested on hardware |
 | Setup Wi-Fi stays open for 30 instead of 10 minutes | done |
 | Mosquitto 2.0.23 re-release hash, cherry-picked from upstream `ciao` | done |
+| Sensor IQ file from the original Sonoff firmware (`sc2337p-t23.bin`, as for the Sonoff S3W): much clearer night image than the generic SC2336 file, same exposure | done, tested on the CAM-B1P |
 | prudynt setting `image.ae_it_max`: cap the longest exposure (sensor lines) so moving animals at night are not smeared | tested on the CAM-B1P (T23): the SDK call returns success, but the limit stays at the sensor default, so no effect; not sent upstream |
 | Voice prompts in German | planned |
 
