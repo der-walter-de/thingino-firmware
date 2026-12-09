@@ -62,6 +62,7 @@ reset() {
 	local tmp_file=$(mktemp)
 	rm /overlay/etc/wpa_supplicant.conf
 	rm -f /overlay/etc/wpa_supplicant.preset_fallback
+	rm -f /overlay/etc/wpa_supplicant.unverified /overlay/etc/wpa_supplicant.failed
 }
 
 rssi() {
@@ -175,6 +176,17 @@ configure() {
 	if [ -z "$psk" ]; then
 		echo "Error: failed to derive PSK from passphrase." >&2
 		exit 1
+	fi
+
+	# A client network the camera has not joined yet is marked unverified;
+	# S38wpa_supplicant returns to the portal if it never associates.
+	# Rewriting the same network (e.g. uenv.txt on every boot) keeps the
+	# current state, so a known-good network is never put on probation.
+	if [ -n "$ap_mode" ]; then
+		rm -f /overlay/etc/wpa_supplicant.unverified
+	elif ! grep -qF "ssid=\"$ssid\"" /etc/wpa_supplicant.conf 2>/dev/null ||
+		! grep -qF "psk=$psk" /etc/wpa_supplicant.conf 2>/dev/null; then
+		touch /overlay/etc/wpa_supplicant.unverified
 	fi
 
 	if [ -n "$ap_mode" ]; then

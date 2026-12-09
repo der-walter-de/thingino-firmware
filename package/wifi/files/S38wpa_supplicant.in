@@ -37,6 +37,15 @@ PORTAL_CONF="/run/$DAEMON_SHORT.portal.conf"
 PRESET_CONF="/etc/$DAEMON_SHORT.preset.conf"
 # Marks CONFIG as a one-boot preset fallback copy; see fallback_to_preset().
 PRESET_FALLBACK_FLAG="/overlay/etc/$DAEMON_SHORT.preset_fallback"
+# Set by `wlan configure` for a client network the camera has not joined yet.
+UNVERIFIED_FLAG="/overlay/etc/$DAEMON_SHORT.unverified"
+# Written when an unverified network could not be joined; the portal reads
+# it to tell the user, and it keeps uenv.txt from re-applying the same
+# failing credentials on every boot.
+FAILED_FLAG="/overlay/etc/$DAEMON_SHORT.failed"
+CARD_CREDS_SUM="/run/$DAEMON_SHORT.card"
+# Seconds an unverified network gets to associate before the portal returns.
+VERIFY_TIMEOUT=180
 
 PORTAL_MODE_FLAG="/run/portal_mode"
 PORTAL_CNET=172.16.0
@@ -97,14 +106,55 @@ fi
 
 credentials_from_card() {
 	# shellcheck disable=SC3043 # busybox ash supports local
-	local envfile ssid password
+	local envfile ssid password sum
 
 	envfile="/mnt/mmcblk0p1/uenv.txt"
 	[ -f $envfile ] || return 0
 
 	ssid="$(grep '^wlan_ssid=' $envfile | cut -d= -f2-)"
 	password="$(grep '^wlan_pass=' $envfile | cut -d= -f2-)"
+	[ -n "$ssid" ] || return 0
+
+	sum=$(printf '%s\n%s' "$ssid" "$password" | md5sum | cut -d' ' -f1)
+	if [ -f "$FAILED_FLAG" ] && grep -qx "card=$sum" "$FAILED_FLAG"; then
+		log -c 142 "Skipping uenv.txt credentials that failed before" >&2
+		return 0
+	fi
+	echo "$sum" >"$CARD_CREDS_SUM"
 	wlan configure "$ssid" "$password"
+}
+
+# A network set with `wlan configure` that the camera never joined (wrong
+# password, typo in the name, out of range) would leave it unreachable with
+# no portal. Give it VERIFY_TIMEOUT seconds; on success forget the probation,
+# otherwise drop the config and reboot into the portal. A network that has
+# associated once is never removed here, so a router outage is harmless.
+verify_new_network() {
+	# shellcheck disable=SC3043 # busybox ash supports local
+	local waited state ssid
+	waited=0
+	while [ "$waited" -lt "$VERIFY_TIMEOUT" ]; do
+		[ -f "$UNVERIFIED_FLAG" ] || return 0
+		state=$(wpa_cli -i "$IFACE" status 2>/dev/null | sed -n 's/^wpa_state=//p')
+		if [ "$state" = "COMPLETED" ]; then
+			log "Joined the new network, keeping it"
+			rm -f "$UNVERIFIED_FLAG" "$FAILED_FLAG"
+			return 0
+		fi
+		sleep 5
+		waited=$((waited + 5))
+	done
+	[ -f "$UNVERIFIED_FLAG" ] || return 0
+
+	ssid=$(sed -n 's/^[[:space:]]*ssid="\(.*\)"$/\1/p' "$CONFIG" | head -n 1)
+	log -c 160 "Could not join $ssid in ${VERIFY_TIMEOUT}s, returning to portal" >&2
+	{
+		echo "ssid=$ssid"
+		[ -f "$CARD_CREDS_SUM" ] && echo "card=$(cat "$CARD_CREDS_SUM")"
+	} >"$FAILED_FLAG"
+	rm -f "$CONFIG_OVERLAY" "$UNVERIFIED_FLAG"
+	play /usr/share/sounds/wificonnectionfailed.@SOUND_EXT@
+	reboot
 }
 
 preset_available() {
@@ -438,6 +488,11 @@ start_client() {
 	log "Start wpa_supplicant"
 	# shellcheck disable=SC2086 # DAEMON_ARGS holds flags that must word-split
 	start-stop-daemon -S -x $DAEMON_FULL -- $DAEMON_ARGS -c "$CONFIG" 2>&1
+
+	if [ -f "$UNVERIFIED_FLAG" ]; then
+		log "New network, portal returns if it is not joined in ${VERIFY_TIMEOUT}s"
+		verify_new_network &
+	fi
 }
 
 stop_client() {
