@@ -25,6 +25,7 @@ The goal: a non-technical customer sets up the camera with a phone in a few minu
 | Back to the setup Wi-Fi if the camera cannot join a new network within 3 minutes (wrong password); meant for upstream | done, untested on hardware |
 | Setup Wi-Fi stays open for 30 instead of 10 minutes | done |
 | Mosquitto 2.0.23 re-release hash, cherry-picked from upstream `ciao` | done |
+| prudynt setting `image.ae_it_max`: cap the longest exposure (sensor lines) so moving animals at night are not smeared; meant for upstream | done, untested on hardware |
 | Voice prompts in German | planned |
 
 The Wi-Fi password is entered on the camera's own setup page. It never reaches our servers.
