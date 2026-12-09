@@ -148,6 +148,12 @@ recognised by a checksum stored in `wpa_supplicant.failed` and are not
 applied again, so a wrong `uenv.txt` cannot cause a reboot loop; correct the
 file on the SD card, or enter the network in the portal.
 
+If a wired uplink is found and Wi-Fi is stopped on purpose, the check ends
+and resumes on the next start of Wi-Fi. If something else reboots the camera
+before the 180 seconds are up (netwatch, a crash, a power cut), the boots on
+probation are counted; from the fourth boot on the network gets only 30
+seconds, so this cannot become an endless reboot loop.
+
 Cameras configured before this check, and networks set without
 `wlan configure`, carry no mark and behave as before.
 
