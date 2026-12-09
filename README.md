@@ -20,9 +20,11 @@ The goal: a non-technical customer sets up the camera with a phone in a few minu
 | Change | Status |
 |---|---|
 | Build workflow for the CAM-B1P only ([walter-b1p.yml](.github/workflows/walter-b1p.yml)) | done |
-| Setup Wi-Fi named `Walter-Monitor-<camera>` instead of `THINGINO-xxxx` | planned |
-| Setup page in Walter Monitor design: pick the Wi-Fi from a list, enter the password, done | planned |
-| Back to the setup Wi-Fi if the camera cannot join the network (wrong password) | planned |
+| Setup Wi-Fi named `Walter-Monitor-xxxx` (last MAC digits) instead of `THINGINO-xxxx` | done, untested on hardware |
+| Setup page in Walter Monitor design: pick the Wi-Fi from a list, enter the password, done. The Wi-Fi key is derived in the browser, so no password crosses the open setup network in clear text | done, untested on hardware |
+| Back to the setup Wi-Fi if the camera cannot join a new network within 3 minutes (wrong password); meant for upstream | done, untested on hardware |
+| Setup Wi-Fi stays open for 30 instead of 10 minutes | done |
+| Mosquitto 2.0.23 re-release hash, cherry-picked from upstream `ciao` | done |
 | Voice prompts in German | planned |
 
 The Wi-Fi password is entered on the camera's own setup page. It never reaches our servers.
