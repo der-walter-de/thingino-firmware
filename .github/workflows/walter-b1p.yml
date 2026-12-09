@@ -42,7 +42,11 @@ jobs:
           fw=$(find output -path "*${BOARD}*/images/thingino-${BOARD}.bin" ! -name "*update.bin" | head -n 1)
           [ -n "$fw" ] || { find output -name "*.bin" | head -20; exit 1; }
           ls -l "$fw"
-          mkdir -p ergebnis && cp "$fw" ergebnis/ && (cd ergebnis && sha256sum *.bin | tee SHA256SUMS)
+          mkdir -p ergebnis && cp "$fw" ergebnis/
+          # prudynt einzeln, um es ohne Flashen auf einer Testkamera zu prüfen
+          pr=$(find output -path "*${BOARD}*/target/*bin/prudynt" -type f | head -n 1)
+          [ -n "$pr" ] && cp "$pr" ergebnis/prudynt
+          (cd ergebnis && sha256sum * | tee SHA256SUMS)
           echo "Commit: $(git rev-parse HEAD)" | tee -a ergebnis/SHA256SUMS
       - uses: actions/upload-artifact@v7.0.0
         with:
