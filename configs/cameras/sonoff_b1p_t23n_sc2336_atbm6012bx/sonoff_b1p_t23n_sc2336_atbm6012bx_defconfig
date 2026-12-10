@@ -9,6 +9,9 @@ BR2_PACKAGE_WIFI=y
 BR2_PACKAGE_WIFI_ATBM6012BX=y
 BR2_SENSOR_1_NAME="sc2336"
 BR2_SENSOR_1_IQ_FILE="configs/cameras/sonoff_b1p_t23n_sc2336_atbm6012bx/sc2337p-sonoff_b1p-t23.bin"
+# root-Passwort: kein nutzbares -> Login nur per SSH-Schluessel (Betreiberkarte) oder vor Ort.
+# Ueberschreibt core.fragment ("root"). Hash eines zufaellig erzeugten, verworfenen Passworts.
+BR2_TARGET_GENERIC_ROOT_PASSWD="$6$PDzWSy2jWdqSvly0$dLOwt7I3DRSKcYj0w0DND2EWoYVUeaARxozN7aPvLXWGmCphGd8ycc6f3O.rOf9DzCjY4Vf4nUtP3ybggf/0I0"
 BR2_TARGET_UBOOT_BOARDNAME="isvp_t23n_sfcnor_mmc1bit"
 BR2_THINGINO_AUDIO=y
 BR2_THINGINO_AUDIO_GPIO=7
